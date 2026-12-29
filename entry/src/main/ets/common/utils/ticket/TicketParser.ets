@@ -252,13 +252,17 @@ export class TicketParser {
     try {
       Logger.info(TicketParser.TAG, '[PDF] 开始解析文件: ' + filePath);
 
-      const fd = fileIo.openSync(filePath, fileIo.OpenMode.READ_ONLY);
-      const stat = fileIo.statSync(filePath);
-      const buf = new ArrayBuffer(stat.size);
-      fileIo.readSync(fd.fd, buf);
-      fileIo.closeSync(fd);
+      const file: fileIo.File = await fileIo.open(filePath, fileIo.OpenMode.READ_ONLY);
+      let buf: ArrayBuffer;
+      try {
+        const stat: fileIo.Stat = await fileIo.stat(file.fd);
+        buf = new ArrayBuffer(stat.size);
+        await fileIo.read(file.fd, buf);
+      } finally {
+        await fileIo.close(file);
+      }
 
-      Logger.info(TicketParser.TAG, '[PDF] 文件大小: ' + stat.size + ' bytes');
+      Logger.info(TicketParser.TAG, '[PDF] 文件大小: ' + buf.byteLength + ' bytes');
 
       // 先尝试直接作为文本读取（适用于模拟PDF）
       const directText = buffer.from(buf).toString('utf-8');
